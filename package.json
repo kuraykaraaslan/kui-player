@@ -101,7 +101,7 @@
         "dist/react/index.js",
         "dist/react/player.js"
       ],
-      "limit": "43.1 kB"
+      "limit": "43.3 kB"
     },
     {
       "name": "react subpath + every lazy chunk",
@@ -114,7 +114,7 @@
         "dist/react/CastController.js",
         "dist/react/videoplayer.meta.js"
       ],
-      "limit": "52.2 kB"
+      "limit": "52.3 kB"
     },
     {
       "name": "facade (click-to-load cover)",
@@ -129,7 +129,7 @@
     {
       "name": "embed (single script)",
       "path": "dist/embed.js",
-      "limit": "59.8 kB"
+      "limit": "59.9 kB"
     },
     {
       "name": "stylesheet",

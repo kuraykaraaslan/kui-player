@@ -27,6 +27,15 @@ export function isLocalTrack(track: { src: string; local?: boolean }): boolean {
   return track.local === true || detectFormat(track.src) !== 'vtt';
 }
 
+/**
+ * Whether the `<video>` needs `crossorigin="anonymous"`: only when the browser itself loads a track from
+ * another origin. The attribute applies to the video too, so setting it for the page's own subtitles would
+ * block every video host that sends no Access-Control-Allow-Origin.
+ * `origin` is that of the page, or null while it is not known (server rendering).
+ */
+export const needsCrossOrigin = (tracks: readonly { src: string; local?: boolean }[] | undefined, origin: string | null): boolean =>
+  !!tracks?.some((track) => /^(https?:)?\/\//i.test(track.src) && !(origin && track.src.startsWith(`${origin}/`)) && !isLocalTrack(track));
+
 /** The delay range the viewer can dial in, seconds either way. */
 export const MAX_SUBTITLE_OFFSET_S = 120;
 

@@ -12,6 +12,16 @@ function renderPlayer(props: Partial<React.ComponentProps<typeof VideoPlayer>> =
   return { ...utils, video };
 }
 
+describe('crossorigin', () => {
+  const attributeFor = (src: string) => render(<VideoPlayer src={SRC} enableCast={false} subtitles={[{ label: 'English', srclang: 'en', src }]} />)
+    .container.querySelector('video')?.getAttribute('crossorigin');
+
+  it('is set only for subtitles of another origin, so that a video host without CORS still plays', () => {
+    expect(attributeFor('/en.vtt')).toBeNull();
+    expect(attributeFor('https://cdn.example.com/en.vtt')).toBe('anonymous');
+  });
+});
+
 describe('controls reflect player state', () => {
   it('shows play, then pause once the element reports playback', async () => {
     const { video } = renderPlayer();

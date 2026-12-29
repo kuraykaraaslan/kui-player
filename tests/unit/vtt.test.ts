@@ -4,7 +4,7 @@ import {
 } from '../../modules/videoplayer/videoplayer.vtt';
 import { findAt } from '../../modules/videoplayer/videoplayer.timeline';
 import { parseSrt, parseAss, parseSubtitles } from '../../modules/videoplayer/videoplayer.subtitles.parse';
-import { detectFormat } from '../../modules/videoplayer/videoplayer.subtitles';
+import { detectFormat, needsCrossOrigin } from '../../modules/videoplayer/videoplayer.subtitles';
 
 describe('parseTimestamp', () => {
   it('reads every shape a cue timing takes', () => {
@@ -145,5 +145,34 @@ Comment: 0,0:00:06.00,0:00:07.00,Default,,0,0,0,,ignored`);
   it('routes to the right parser', () => {
     expect(parseSubtitles('1\n00:00:01,000 --> 00:00:02,000\nhi', 'x.srt')[0]!.text).toBe('hi');
     expect(parseSubtitles('WEBVTT\n\n00:00.000 --> 00:01.000\nhi', 'x.vtt')[0]!.text).toBe('hi');
+  });
+});
+
+describe('needsCrossOrigin', () => {
+  const PAGE = 'https://shop.example.com';
+  const need = (src: string, origin: string | null = PAGE) => needsCrossOrigin([{ src }], origin);
+
+  it('leaves the video alone when the page serves the subtitles itself', () => {
+    for (const src of ['/en.vtt', 'en.vtt', '../en.vtt', 'https://shop.example.com/en.vtt', 'data:text/vtt,WEBVTT', 'blob:https://shop.example.com/1']) {
+      expect(need(src), src).toBe(false);
+    }
+    expect(needsCrossOrigin(undefined, PAGE)).toBe(false);
+    expect(needsCrossOrigin([], PAGE)).toBe(false);
+  });
+
+  it('asks for CORS when a track comes from another origin', () => {
+    for (const src of ['https://cdn.example.com/en.vtt', '//cdn.example.com/en.vtt', 'http://shop.example.com/en.vtt', 'https://shop.example.com.evil.test/en.vtt']) expect(need(src), src).toBe(true);
+    expect(needsCrossOrigin([{ src: '/en.vtt' }, { src: 'https://cdn.example.com/tr.vtt' }], PAGE)).toBe(true);
+  });
+
+  it('ignores tracks the player fetches itself', () => {
+    expect(need('https://cdn.example.com/en.srt')).toBe(false);
+    expect(needsCrossOrigin([{ src: 'https://cdn.example.com/en.vtt', local: true }], PAGE)).toBe(false);
+  });
+
+  it('goes by the shape of the address while the page is not known', () => {
+    expect(need('/en.vtt', null)).toBe(false);
+    expect(need('https://cdn.example.com/en.vtt', null)).toBe(true);
+    expect(need('//cdn.example.com/en.vtt', null)).toBe(true);
   });
 });

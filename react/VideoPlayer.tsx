@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode,
+  Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode,
 } from 'react';
 import { VideoPlayerEngine } from '../modules/videoplayer/videoplayer.engine.js';
 import { VideoPlayerEngineContext } from './VideoPlayerEngineContext.js';
@@ -9,7 +9,7 @@ import { useVideoPlayerEngine } from './hooks/useVideoPlayerEngine.js';
 import { VideoPlayerChrome } from './VideoPlayerChrome.js';
 import { IconProvider, type IconOverrides } from './icons/index.js';
 import { I18nProvider, resolveDictionary, type PartialDictionary } from './i18n/index.js';
-import { detectFormat } from '../modules/videoplayer/videoplayer.subtitles.js';
+import { detectFormat, needsCrossOrigin } from '../modules/videoplayer/videoplayer.subtitles.js';
 import type { LearningOptions } from './parts/LearningPanel.js';
 import type { OfflineOptions } from './parts/OfflineController.js';
 import type { FrameToolsOptions } from './parts/FrameTools.js';
@@ -137,6 +137,11 @@ export type VideoPlayerComponentProps = VideoPlayerProps & {
 };
 
 const NO_ICON_OVERRIDES: IconOverrides = {};
+
+// The page's origin, null on the server and while hydrating.
+const neverChanges = () => () => {};
+const readOrigin = () => location.origin;
+const unknownOrigin = () => null;
 const EMPTY_PERSIST: PersistOptions = {};
 const EMPTY_SHARE: ShareOptions = {};
 const NO_FRAME_OPTIONS: FrameToolsOptions = {};
@@ -243,6 +248,7 @@ function VideoPlayerInner({
   const effectiveTitle = item?.title ?? title;
   const effectivePoster = item?.poster ?? poster;
   const effectiveSubtitles = item?.subtitles ?? subtitles;
+  const origin = useSyncExternalStore(neverChanges, readOrigin, unknownOrigin);
   const effectiveChapters = item?.chapters ?? chapters;
   const effectiveThumbnails = item?.thumbnails ?? thumbnails;
   const shareOptions = share === true ? EMPTY_SHARE : share === false ? null : share;
@@ -367,10 +373,10 @@ function VideoPlayerInner({
         playsInline={playsInline}
         // Older iOS builds (< 10) only honour the vendor-prefixed attribute.
         {...(playsInline ? { 'webkit-playsinline': 'true' } : {})}
-        // Only force CORS when subtitle <track>s are present — text tracks are
-        // CORS-restricted. Setting it unconditionally blocks playback of any
-        // video host that doesn't send Access-Control-Allow-Origin.
-        crossOrigin={effectiveSubtitles && effectiveSubtitles.length > 0 ? 'anonymous' : undefined}
+        // Only force CORS when a subtitle <track> comes from another origin.
+        // Setting it for more than that blocks playback of any video host that
+        // doesn't send Access-Control-Allow-Origin.
+        crossOrigin={needsCrossOrigin(effectiveSubtitles, origin) ? 'anonymous' : undefined}
         className="kui-video"
         onClick={() => engine.togglePlay()}
       >
