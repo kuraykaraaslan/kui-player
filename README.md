@@ -40,7 +40,7 @@ It is not another general-purpose player framework. It is the controls layer: ac
 - **Error surface** — a readable overlay with a retry button, plus backed-off automatic retries on network failures (never an endless spinner)
 - **Position-preserving source switching** — quality changes keep time, play state, rate and volume
 - **`playsInline`** by default, so iOS Safari plays in the page instead of its own fullscreen player
-- **19.6 kB gzipped** React subpath, **28 kB** single-file embed — budgets enforced in the build
+- **43 kB gzipped** React subpath, **60 kB** single-file embed, **19 kB** for the core without a user interface — budgets enforced in the build
 - **No runtime dependencies at all**, no CSS framework, no icon font
 - **Themed with CSS custom properties** — `--kui-accent` and friends, scoped to `.kui-player`
 - **Bring your own icons** — `icons={{ play: <MyIcon /> }}`
@@ -205,8 +205,12 @@ same way. With the vanilla core, register one with `engine.use(adapter)` and loa
 
 ## Install
 
+The package is not on npm yet. Build it from the source and add the folder to your project:
+
 ```bash
-pnpm add @kuraykaraaslan/kui-player react react-dom
+git clone https://github.com/kuraykaraaslan/kui-player.git
+cd kui-player && pnpm install && pnpm build
+cd ../your-app && pnpm add ../kui-player react react-dom
 ```
 
 `react` and `react-dom` are **optional peerDependencies** — only required if you import from `@kuraykaraaslan/kui-player/react`. `zustand` ships as a direct dependency.
@@ -491,7 +495,7 @@ Pass `preferNativeIosFullscreen` to prefer the OS player on iOS instead, or
 | `audioOnly` / `waveform` | `boolean` / `string \| number[]` | podcast layout: big artwork (`poster`), controls always up, the video element plays but is not drawn, and a **Transcript** button lists the subtitle track (current line marked, click to seek). `waveform` draws the seek bar as a waveform — pass peaks (array, wavesurfer or BBC `audiowaveform` JSON by URL) or `'decode'` to compute it in the browser (downloads and decodes the whole file; capped at 60 MB). The slider stays the accessible control. Mirrored in right-to-left locales. Make the peaks file ahead of time with `scripts/peaks.mjs` (repo-only, not in the npm package: [recipe](https://github.com/kuraykaraaslan/kui-player/blob/main/recipes/waveform-peaks.md)) |
 | `learning` | `boolean \| { onProgress? }` | **study mode**: a *Notes* button with timestamped notes (stamped when you start typing, click to seek, export Markdown / JSON / copy) and a map of what was **actually watched** (also drawn as a thin strip under the seek bar; continuous playback only — skipping ahead does not count; fast-forward beyond 4× does not count either). `onProgress(percent)` is your hook for an LMS. Notes and progress persist across visits only with `persist`; without it the panel says they live until the page closes. xAPI/SCORM themselves are not included |
 | `offline` | `boolean \| { cacheName? }` | **prototype.** Settings gets *Offline viewing*: download the current file into Cache Storage (progress, cancel, remove, storage-full and failure states); next load plays the saved copy from a `blob:` URL. **Whole progressive files only** (MP4/WebM/MP3…, held in memory when played): not HLS/DASH and not DRM-protected content, which would need a service worker on your origin and persistent licenses. Off by default |
-| *(ads)* | `import { AdsOverlay } from '@kuraykaraaslan/kui-player/ads'` | **separate, optional entry (~6.6 kB):** VAST 3/4 and VMAP pre/mid/post-rolls plus image non-linear overlays (no HTML/iframe creatives) with skip, click-through and tracking, no ad SDK; fails soft to the content. Put it in `slots={{ top: <AdsOverlay vmap="…" /> }}`. See [recipes/ads.md](recipes/ads.md) |
+| *(ads)* | `import { AdsOverlay } from '@kuraykaraaslan/kui-player/ads'` | **separate, optional entry (~6.7 kB):** VAST 3/4 and VMAP pre/mid/post-rolls plus image non-linear overlays (no HTML/iframe creatives) with skip, click-through and tracking, no ad SDK; fails soft to the content. Put it in `slots={{ top: <AdsOverlay vmap="…" /> }}`. See [recipes/ads.md](recipes/ads.md) |
 | `miniPlayer` | `boolean \| { corner?, touch? }` | float the player into a corner while it **plays** and is scrolled out of view (same `<video>` node, playback is not interrupted); buttons: play/pause, back to the video, close (pauses). Drag it by the handle on its top edge (mouse, touch or pen) and it snaps to the nearest corner on release; with the handle focused, the arrow keys step it to the neighbouring corner. Off by default; off on touch devices unless `touch: true` |
 | `VideoPlayerFacade` | `import … from '@kuraykaraaslan/kui-player/facade'` | poster + play button, ~1 kB; the player loads on click. See [recipes/facade.md](recipes/facade.md) |
 | `skipSegments` | `boolean \| { autoSkip? }` | "Skip intro / recap" button for chapters of that kind (default on); `autoSkip` skips unasked. Chapters get a `kind` (`intro` `recap` `credits`), or it is guessed from the title ("Intro", "Recap", "Credits"…) |
@@ -612,7 +616,7 @@ import { tr } from "@kuraykaraaslan/kui-player/locales";
 ```
 
 Bundled: **English, Turkish, German, Spanish, French and Arabic** — the whole set
-is 3.9 kB gzipped and lives in its own entry point, so a player left in English
+is 11.3 kB gzipped and lives in its own entry point, so a player left in English
 carries none of it. A partial dictionary is fine; anything it omits falls back to
 English:
 
@@ -655,13 +659,13 @@ Budgets are enforced by `pnpm size` (and in CI); a build that busts one fails.
 
 | Bundle | gzip | budget |
 |---|---|---|
-| `dist/index.js` — vanilla core | 11.9 kB | 12.5 kB |
-| `dist/react/*` — React subpath, first load | 25.9 kB | 27 kB |
-| …plus every lazy chunk | 32.5 kB | 34 kB |
-| `dist/embed.js` — single-file embed | 36.9 kB | 39 kB |
-| `dist/skin/*` — skin mode for bundlers | 27.0 kB | 28.5 kB |
-| `dist/locales/index.js` — all six languages | 3.9 kB | 6 kB |
-| `dist/styles.css` | 5.0 kB | 5.5 kB |
+| `dist/index.js` — vanilla core | 19.2 kB | 19.3 kB |
+| `dist/react/*` — React subpath, first load | 43.2 kB | 43.3 kB |
+| …plus every lazy chunk | 52.3 kB | 52.3 kB |
+| `dist/embed.js` — single-file embed | 59.8 kB | 59.9 kB |
+| `dist/skin/*` — skin mode for bundlers | 43.9 kB | 44 kB |
+| `dist/locales/index.js` — all six languages | 11.3 kB | 11.4 kB |
+| `dist/styles.css` | 7.8 kB | 7.8 kB |
 
 Four things are deliberately **not** in the first load, each a separate chunk:
 
